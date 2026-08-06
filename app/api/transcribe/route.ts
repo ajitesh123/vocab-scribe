@@ -1,8 +1,31 @@
-import { GoogleGenAI } from '@google/genai';
+import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import { NextRequest } from 'next/server';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 
 const TRANSCRIPTION_PROMPT =
   'Please provide a highly accurate, verbatim transcription of the audio in this file. If there are multiple speakers, label them as Speaker 1, Speaker 2, etc. Format the output with clear paragraph breaks. Do not add any preamble or postscript, just provide the transcript text.';
+
+function extractStreamText(chunk: {
+  text?: string;
+  candidates?: Array<{
+    content?: {
+      parts?: Array<{ text?: string; thought?: boolean }>;
+    };
+  }>;
+}): string {
+  const parts = chunk.candidates?.[0]?.content?.parts;
+  if (!parts?.length) {
+    return chunk.text ?? '';
+  }
+
+  // Skip thought parts so only the transcript streams to the UI
+  return parts
+    .filter((part) => part.text && !part.thought)
+    .map((part) => part.text!)
+    .join('');
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -19,9 +42,13 @@ export async function POST(request: NextRequest) {
     }
 
     const ai = new GoogleGenAI({ apiKey });
+    const encoder = new TextEncoder();
 
     const stream = new ReadableStream({
       async start(controller) {
+        // Flush headers/proxy buffers immediately so the client enters streaming mode
+        controller.enqueue(encoder.encode(': connected\n\n'));
+
         try {
           const responseStream = await ai.models.generateContentStream({
             model: 'gemini-3.6-flash',
@@ -41,21 +68,28 @@ export async function POST(request: NextRequest) {
                 ],
               },
             ],
+            config: {
+              // Default is medium thinking, which buffers the whole answer until reasoning finishes
+              thinkingConfig: {
+                thinkingLevel: ThinkingLevel.MINIMAL,
+              },
+            },
           });
 
           for await (const chunk of responseStream) {
-            if (chunk.text) {
-              const data = JSON.stringify({ text: chunk.text });
-              controller.enqueue(new TextEncoder().encode(`data: ${data}\n\n`));
-            }
+            const text = extractStreamText(chunk);
+            if (!text) continue;
+
+            const data = JSON.stringify({ text });
+            controller.enqueue(encoder.encode(`data: ${data}\n\n`));
           }
-          
-          controller.enqueue(new TextEncoder().encode(`data: [DONE]\n\n`));
+
+          controller.enqueue(encoder.encode(`data: [DONE]\n\n`));
           controller.close();
         } catch (error: any) {
           console.error('Streaming error:', error);
           const data = JSON.stringify({ error: error.message || 'Streaming failed' });
-          controller.enqueue(new TextEncoder().encode(`data: ${data}\n\n`));
+          controller.enqueue(encoder.encode(`data: ${data}\n\n`));
           controller.close();
         }
       },
@@ -63,9 +97,10 @@ export async function POST(request: NextRequest) {
 
     return new Response(stream, {
       headers: {
-        'Content-Type': 'text/event-stream',
-        'Cache-Control': 'no-cache',
-        'Connection': 'keep-alive',
+        'Content-Type': 'text/event-stream; charset=utf-8',
+        'Cache-Control': 'no-cache, no-transform',
+        Connection: 'keep-alive',
+        'X-Accel-Buffering': 'no',
       },
     });
   } catch (error: any) {

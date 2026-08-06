@@ -62,4 +62,19 @@ describe('TaskQueue', () => {
     expect(queue.running).toBe(1);
     expect(queue.pending).toBe(2);
   });
+
+  it('updates concurrency and drains newly available slots', async () => {
+    const queue = new TaskQueue(1);
+    queue.enqueue(() => delay(50));
+    queue.enqueue(() => delay(50));
+    queue.enqueue(() => delay(50));
+
+    expect(queue.running).toBe(1);
+    expect(queue.pending).toBe(2);
+
+    queue.setConcurrency(3);
+    expect(queue.concurrency).toBe(3);
+    expect(queue.running).toBe(3);
+    expect(queue.pending).toBe(0);
+  });
 });

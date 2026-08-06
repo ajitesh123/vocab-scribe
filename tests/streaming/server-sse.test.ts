@@ -4,11 +4,34 @@ import { NextRequest } from 'next/server';
 
 vi.mock('@google/genai', () => {
   return {
+    ThinkingLevel: {
+      MINIMAL: 'MINIMAL',
+    },
     GoogleGenAI: class {
       models = {
         generateContentStream: vi.fn().mockResolvedValue({
           [Symbol.asyncIterator]: async function* () {
-            yield { text: 'test transcription' };
+            yield {
+              candidates: [
+                {
+                  content: {
+                    parts: [
+                      { text: 'thinking...', thought: true },
+                      { text: 'test' },
+                    ],
+                  },
+                },
+              ],
+            };
+            yield {
+              candidates: [
+                {
+                  content: {
+                    parts: [{ text: ' transcription' }],
+                  },
+                },
+              ],
+            };
           },
         }),
       };
@@ -48,14 +71,13 @@ describe('/api/transcribe POST', () => {
   it('returns SSE content-type header on success', async () => {
     const req = createMockRequest({ fileUri: 'files/abc', mimeType: 'audio/mp3' }, 'test-key');
     const res = await POST(req);
-    expect(res.headers.get('Content-Type')).toBe('text/event-stream');
+    expect(res.headers.get('Content-Type')).toContain('text/event-stream');
   });
 
-  it('streams data in correct SSE format', async () => {
+  it('streams transcript chunks and skips thought parts', async () => {
     const req = createMockRequest({ fileUri: 'files/abc', mimeType: 'audio/mp3' }, 'test-key');
     const res = await POST(req);
-    
-    // Read the body
+
     const reader = res.body!.getReader();
     const decoder = new TextDecoder();
     let result = '';
@@ -64,8 +86,11 @@ describe('/api/transcribe POST', () => {
       if (done) break;
       result += decoder.decode(value);
     }
-    
-    expect(result).toContain('data: {"text":"test transcription"}');
+
+    expect(result).toContain(': connected');
+    expect(result).toContain('data: {"text":"test"}');
+    expect(result).toContain('data: {"text":" transcription"}');
+    expect(result).not.toContain('thinking...');
     expect(result).toContain('data: [DONE]');
   });
 });

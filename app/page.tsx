@@ -13,7 +13,7 @@ import { FileAudio as FileAudioIcon, Key as KeyIcon } from 'lucide-react';
 export default function Home() {
   const [items, setItems] = useState<TranscriptionItem[]>([]);
   const [showKeyModal, setShowKeyModal] = useState(false);
-  const { apiKey, hasApiKey } = useApiKey();
+  const { apiKeys, hasApiKey, getNextApiKey } = useApiKey();
   const queueRef = useRef(new TaskQueue(3));
 
   // Show key modal on first load if no key
@@ -22,6 +22,12 @@ export default function Home() {
       setShowKeyModal(true);
     }
   }, [hasApiKey]);
+
+  // Scale queue concurrency with key count so round-robin can fan out
+  useEffect(() => {
+    const concurrency = Math.max(3, apiKeys.length);
+    queueRef.current.setConcurrency(concurrency);
+  }, [apiKeys.length]);
 
   // Cleanup effect for object URLs
   useEffect(() => {
@@ -34,6 +40,17 @@ export default function Home() {
   }, []);
 
   const processItem = async (item: TranscriptionItem) => {
+    const apiKey = getNextApiKey();
+    if (!apiKey) {
+      setItems(prev =>
+        prev.map(i => i.id === item.id
+          ? { ...i, status: UploadStatus.ERROR, errorMessage: 'No API key available.' }
+          : i
+        )
+      );
+      return;
+    }
+
     // All files upload directly to Gemini first (avoids Vercel payload limits)
     setItems(prev =>
       prev.map(i => i.id === item.id
@@ -46,7 +63,7 @@ export default function Home() {
       const text = await transcribeMedia({
         file: item.file,
         mimeType: item.mimeType,
-        apiKey: apiKey!,
+        apiKey,
         onChunk: (chunkText: string) => {
           setItems(prev =>
             prev.map(i => i.id === item.id
@@ -146,19 +163,24 @@ export default function Home() {
           </div>
           <div className="flex items-center gap-2">
             <span className="hidden text-xs text-muted sm:inline">
-              Gemini
+              {apiKeys.length > 1 ? `${apiKeys.length} keys` : 'Gemini'}
             </span>
             <button
               id="api-key-button"
               onClick={() => setShowKeyModal(true)}
-              className={`flex h-8 w-8 items-center justify-center rounded-md border border-border bg-surface transition-colors active:scale-[0.98] ${
+              className={`relative flex h-8 w-8 items-center justify-center rounded-md border border-border bg-surface transition-colors active:scale-[0.98] ${
                 hasApiKey
                   ? 'text-foreground hover:bg-surface-hover'
                   : 'text-amber-700 hover:bg-amber-50'
               }`}
-              title={hasApiKey ? 'Manage API Key' : 'Set API Key'}
+              title={hasApiKey ? `Manage API keys (${apiKeys.length})` : 'Set API Key'}
             >
               <KeyIcon className="h-3.5 w-3.5" strokeWidth={1.75} />
+              {apiKeys.length > 1 && (
+                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-sm bg-foreground px-1 text-[10px] font-medium leading-none text-accent-fg">
+                  {apiKeys.length}
+                </span>
+              )}
             </button>
           </div>
         </div>

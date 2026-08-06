@@ -11,7 +11,16 @@ export class TaskQueue {
   private _queue: Task[] = [];
 
   constructor(concurrency: number = 3) {
-    this._concurrency = concurrency;
+    this._concurrency = Math.max(1, concurrency);
+  }
+
+  setConcurrency(concurrency: number): void {
+    this._concurrency = Math.max(1, concurrency);
+    this._drain();
+  }
+
+  get concurrency(): number {
+    return this._concurrency;
   }
 
   enqueue<T>(fn: () => Promise<T>): Promise<T>;
