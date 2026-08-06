@@ -1,1 +1,1 @@
-{"name":"Remix Remix Remix: Remix: Remix: Vocal Scribe","description":"A world-class AI transcription tool that converts audio and video files into accurate text using Gemini 2.5 Flash.","requestFramePermissions":[],"majorCapabilities":["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]}
+{"name":"Vocal Scribe","description":"A world-class AI transcription tool that converts audio and video files into accurate text using Gemini 3.6 Flash.","requestFramePermissions":[],"majorCapabilities":["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]}
