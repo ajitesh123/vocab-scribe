@@ -104,7 +104,7 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ onClose }) => {
                 <button
                   type="button"
                   onClick={() => removeApiKey(key)}
-                  className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-red-50 hover:text-red-700"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-red-50 hover:text-red-700"
                   title="Remove key"
                   aria-label="Remove key"
                 >
