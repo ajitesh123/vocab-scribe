@@ -16,7 +16,6 @@ export interface FileData {
   id: string;
   file: File;
   previewUrl?: string;
-  base64?: string;
   mimeType: string;
 }
 

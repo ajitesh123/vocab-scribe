@@ -9,14 +9,12 @@ interface FileUploadProps {
   disabled?: boolean;
 }
 
-const LARGE_FILE_THRESHOLD = 20 * 1024 * 1024; // 20MB
 const MAX_FILE_SIZE_MB = 200;
 const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
 
 const FileUpload: React.FC<FileUploadProps> = ({ onFilesSelected, disabled }) => {
   const [dragActive, setDragActive] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [isReading, setIsReading] = useState(false);
 
   const handleDrag = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -28,75 +26,36 @@ const FileUpload: React.FC<FileUploadProps> = ({ onFilesSelected, disabled }) =>
     }
   }, []);
 
-  const processFiles = async (fileList: FileList | File[]) => {
+  const processFiles = (fileList: FileList | File[]) => {
     setError(null);
-    setIsReading(true);
 
     const filesArray = Array.from(fileList);
     const validFiles: FileData[] = [];
     let hasError = false;
 
-    const readFile = (file: File): Promise<FileData> => {
-      return new Promise((resolve, reject) => {
-        // Skip base64 conversion for large files (> 20MB)
-        if (file.size > LARGE_FILE_THRESHOLD) {
-          resolve({
-            id: crypto.randomUUID(),
-            file,
-            previewUrl: URL.createObjectURL(file),
-            base64: undefined,
-            mimeType: file.type || 'audio/mp3',
-          });
-          return;
-        }
-
-        const reader = new FileReader();
-        reader.onload = () => {
-          const result = reader.result as string;
-          const base64 = result.split(',')[1];
-          resolve({
-            id: crypto.randomUUID(),
-            file,
-            previewUrl: URL.createObjectURL(file),
-            base64,
-            mimeType: file.type || 'audio/mp3',
-          });
-        };
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
-    };
-
-    try {
-      const promises = filesArray.map(file => {
-        if (!file.type.startsWith('audio/') && !file.type.startsWith('video/')) {
-          setError(`Skipped "${file.name}": Invalid audio/video format.`);
-          hasError = true;
-          return null;
-        }
-        if (file.size > MAX_FILE_SIZE_BYTES) {
-          setError(`Skipped "${file.name}": File too large (> ${MAX_FILE_SIZE_MB}MB).`);
-          hasError = true;
-          return null;
-        }
-        return readFile(file);
-      });
-
-      const results = await Promise.all(promises);
-
-      results.forEach(res => {
-        if (res) validFiles.push(res);
-      });
-
-      if (validFiles.length > 0) {
-        onFilesSelected(validFiles);
-        if (!hasError) setError(null);
+    for (const file of filesArray) {
+      if (!file.type.startsWith('audio/') && !file.type.startsWith('video/')) {
+        setError(`Skipped "${file.name}": Invalid audio/video format.`);
+        hasError = true;
+        continue;
       }
-    } catch (err) {
-      console.error('Error reading files', err);
-      setError('Failed to process some files.');
-    } finally {
-      setIsReading(false);
+      if (file.size > MAX_FILE_SIZE_BYTES) {
+        setError(`Skipped "${file.name}": File too large (> ${MAX_FILE_SIZE_MB}MB).`);
+        hasError = true;
+        continue;
+      }
+
+      validFiles.push({
+        id: crypto.randomUUID(),
+        file,
+        previewUrl: URL.createObjectURL(file),
+        mimeType: file.type || 'audio/mp3',
+      });
+    }
+
+    if (validFiles.length > 0) {
+      onFilesSelected(validFiles);
+      if (!hasError) setError(null);
     }
   };
 
@@ -118,11 +77,14 @@ const FileUpload: React.FC<FileUploadProps> = ({ onFilesSelected, disabled }) =>
   };
 
   return (
-    <div className="w-full max-w-2xl mx-auto mb-8">
-      <div 
-        className={`relative group w-full h-52 rounded-2xl border-2 border-dashed transition-all duration-300 ease-out
-        ${dragActive ? 'border-indigo-500 bg-indigo-500/10' : 'border-slate-600 bg-slate-800/50 hover:border-slate-500 hover:bg-slate-800'}
-        ${(disabled || isReading) ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}
+    <div className="mb-10 w-full">
+      <div
+        className={`relative group w-full rounded-lg border border-dashed transition-colors duration-200
+        ${dragActive
+          ? 'border-foreground bg-surface-hover'
+          : 'border-border-strong bg-surface hover:border-neutral-400 hover:bg-surface-hover'
+        }
+        ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}
         `}
         onDragEnter={handleDrag}
         onDragLeave={handleDrag}
@@ -131,29 +93,35 @@ const FileUpload: React.FC<FileUploadProps> = ({ onFilesSelected, disabled }) =>
       >
         <input
           type="file"
-          className="absolute inset-0 w-full h-full opacity-0 z-10 cursor-pointer disabled:cursor-not-allowed"
+          className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
           onChange={handleChange}
           accept="audio/*,video/*"
           multiple
-          disabled={disabled || isReading}
+          disabled={disabled}
         />
-        
-        <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center pointer-events-none">
-          <div className={`p-3 rounded-full mb-3 transition-colors ${dragActive ? 'bg-indigo-500 text-white' : 'bg-slate-700 text-slate-400 group-hover:text-white group-hover:bg-slate-600'}`}>
-             <UploadIcon className="w-6 h-6" />
+
+        <div className="pointer-events-none flex flex-col items-center justify-center px-6 py-14 text-center">
+          <div
+            className={`mb-3 flex h-9 w-9 items-center justify-center rounded-md border transition-colors ${
+              dragActive
+                ? 'border-foreground bg-foreground text-accent-fg'
+                : 'border-border bg-background text-muted group-hover:text-foreground'
+            }`}
+          >
+            <UploadIcon className="h-4 w-4" />
           </div>
-          <h3 className="text-lg font-semibold text-slate-200 mb-1">
-            {isReading ? 'Processing files...' : (dragActive ? 'Drop files here' : 'Upload Audio or Video')}
+          <h3 className="text-sm font-medium text-foreground">
+            {dragActive ? 'Drop files here' : 'Upload audio or video'}
           </h3>
-          <p className="text-slate-400 text-sm max-w-xs">
-            Drag & drop multiple MP3, WAV, or MP4 files (up to 200MB).
+          <p className="mt-1.5 max-w-xs text-sm text-muted">
+            Drag and drop MP3, WAV, or MP4 files (up to 200MB).
           </p>
         </div>
       </div>
 
       {error && (
-        <div className="mt-3 p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 text-sm flex items-center animate-fade-in">
-          <CloseIcon className="w-4 h-4 mr-2 flex-shrink-0" />
+        <div className="animate-fade-in mt-3 flex items-center rounded-md border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700">
+          <CloseIcon className="mr-2 h-3.5 w-3.5 flex-shrink-0" />
           {error}
         </div>
       )}

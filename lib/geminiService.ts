@@ -1,9 +1,9 @@
+import { uploadFileToGemini } from './geminiFileUpload';
+
 interface TranscribeOptions {
   file: File;
-  base64Data?: string;
   mimeType: string;
   apiKey: string;
-  isLargeFile: boolean;
   onChunk: (text: string) => void;
   onUploadProgress?: (progress: number) => void;
 }
@@ -55,7 +55,21 @@ export const consumeSSEStream = async (response: Response, onChunk: (text: strin
   return fullText;
 };
 
-const transcribeSmallFile = async (options: TranscribeOptions): Promise<string> => {
+/**
+ * Upload the media file directly to Gemini (client → Gemini), then ask our
+ * API to stream the transcription using only the resulting file URI.
+ * This keeps request bodies tiny and avoids Vercel FUNCTION_PAYLOAD_TOO_LARGE.
+ */
+export const transcribeMedia = async (options: TranscribeOptions): Promise<string> => {
+  options.onUploadProgress?.(0);
+
+  const { fileUri, mimeType } = await uploadFileToGemini({
+    file: options.file,
+    mimeType: options.mimeType,
+    apiKey: options.apiKey,
+    onProgress: options.onUploadProgress,
+  });
+
   const response = await fetch('/api/transcribe', {
     method: 'POST',
     headers: {
@@ -63,8 +77,8 @@ const transcribeSmallFile = async (options: TranscribeOptions): Promise<string> 
       'X-API-Key': options.apiKey,
     },
     body: JSON.stringify({
-      base64Data: options.base64Data,
-      mimeType: options.mimeType,
+      fileUri,
+      mimeType,
     }),
   });
 
@@ -74,36 +88,4 @@ const transcribeSmallFile = async (options: TranscribeOptions): Promise<string> 
   }
 
   return consumeSSEStream(response, options.onChunk);
-};
-
-const transcribeLargeFile = async (options: TranscribeOptions): Promise<string> => {
-  options.onUploadProgress?.(0);
-  
-  const formData = new FormData();
-  formData.append('file', options.file);
-  formData.append('mimeType', options.mimeType);
-
-  const response = await fetch('/api/transcribe-large', {
-    method: 'POST',
-    headers: {
-      'X-API-Key': options.apiKey,
-    },
-    body: formData,
-  });
-
-  options.onUploadProgress?.(100);
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(`Transcription failed: ${errorText}`);
-  }
-
-  return consumeSSEStream(response, options.onChunk);
-};
-
-export const transcribeMedia = async (options: TranscribeOptions): Promise<string> => {
-  if (options.isLargeFile) {
-    return transcribeLargeFile(options);
-  }
-  return transcribeSmallFile(options);
 };

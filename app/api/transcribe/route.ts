@@ -1,6 +1,9 @@
 import { GoogleGenAI } from '@google/genai';
 import { NextRequest } from 'next/server';
 
+const TRANSCRIPTION_PROMPT =
+  'Please provide a highly accurate, verbatim transcription of the audio in this file. If there are multiple speakers, label them as Speaker 1, Speaker 2, etc. Format the output with clear paragraph breaks. Do not add any preamble or postscript, just provide the transcript text.';
+
 export async function POST(request: NextRequest) {
   try {
     const apiKey = request.headers.get('X-API-Key');
@@ -9,10 +12,10 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { base64Data, mimeType } = body;
+    const { fileUri, mimeType } = body;
 
-    if (!base64Data || !mimeType) {
-      return new Response(JSON.stringify({ error: 'Missing base64Data or mimeType' }), { status: 400 });
+    if (!fileUri || !mimeType) {
+      return new Response(JSON.stringify({ error: 'Missing fileUri or mimeType' }), { status: 400 });
     }
 
     const ai = new GoogleGenAI({ apiKey });
@@ -27,13 +30,13 @@ export async function POST(request: NextRequest) {
                 role: 'user',
                 parts: [
                   {
-                    inlineData: {
-                      data: base64Data,
-                      mimeType: mimeType,
+                    fileData: {
+                      fileUri,
+                      mimeType,
                     },
                   },
                   {
-                    text: 'Please provide a highly accurate, verbatim transcription of the audio in this file. If there are multiple speakers, label them as Speaker 1, Speaker 2, etc. Format the output with clear paragraph breaks. Do not add any preamble or postscript, just provide the transcript text.',
+                    text: TRANSCRIPTION_PROMPT,
                   },
                 ],
               },

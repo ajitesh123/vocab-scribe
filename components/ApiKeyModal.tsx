@@ -41,46 +41,43 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ onClose }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-      <div 
+    <div className="animate-fade-in fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      <div
         className="fixed inset-0"
         onClick={onClose}
       />
-      <div className="relative w-full max-w-md bg-slate-900/95 backdrop-blur-xl border border-slate-700/60 rounded-2xl p-6 shadow-2xl z-10 animate-slide-in">
-        
-        {/* Header */}
-        <div className="flex items-center justify-between pb-4 mb-4 border-b border-slate-800">
+      <div className="animate-slide-in relative z-10 w-full max-w-md rounded-lg border border-border bg-surface p-5 shadow-xl shadow-neutral-900/10">
+
+        <div className="mb-4 flex items-center justify-between border-b border-border pb-4">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-600 text-white shadow-lg shadow-indigo-500/20">
-              <Key className="w-5 h-5" />
+            <div className="flex h-9 w-9 items-center justify-center rounded-md border border-border bg-background text-foreground">
+              <Key className="h-4 w-4" strokeWidth={1.75} />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-slate-100">Gemini API Key</h3>
-              <p className="text-xs text-slate-400">Configure key for speech transcription</p>
+              <h3 className="text-sm font-semibold tracking-tight text-foreground">Gemini API key</h3>
+              <p className="text-xs text-muted">Required for transcription</p>
             </div>
           </div>
           <button
             id="close-api-key-modal"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition-colors"
+            className="flex h-8 w-8 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface-hover hover:text-foreground active:scale-[0.98]"
           >
-            <X className="w-5 h-5" />
+            <X className="h-4 w-4" strokeWidth={1.75} />
           </button>
         </div>
 
-        {/* Security Notice */}
-        <div className="mb-5 p-3 rounded-xl bg-indigo-950/40 border border-indigo-500/20 text-indigo-300 text-xs flex items-start gap-2.5">
-          <ShieldCheck className="w-4 h-4 text-indigo-400 flex-shrink-0 mt-0.5" />
+        <div className="mb-4 flex items-start gap-2 rounded-md border border-border bg-background px-3 py-2.5 text-xs leading-relaxed text-muted">
+          <ShieldCheck className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-foreground" strokeWidth={1.75} />
           <span>
-            Your API key is stored only in <strong className="text-indigo-200">sessionStorage</strong> (cleared when tab closes). It is never sent to any database.
+            Stored only in <strong className="font-medium text-foreground">sessionStorage</strong> and cleared when the tab closes. Never written to a database.
           </span>
         </div>
 
-        {/* Form */}
         <form onSubmit={handleSave} className="space-y-4">
-          <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1.5 uppercase tracking-wider">
-              API Key
+          <div className="flex flex-col gap-2">
+            <label htmlFor="api-key-input" className="text-xs font-medium text-foreground">
+              API key
             </label>
             <div className="relative">
               <input
@@ -92,30 +89,29 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ onClose }) => {
                   setError(null);
                 }}
                 placeholder="AIzaSy..."
-                className="w-full px-3.5 py-2.5 bg-slate-950/80 border border-slate-700/80 rounded-xl text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-sm font-mono transition-all pr-10"
+                className="w-full rounded-md border border-border bg-background px-3 py-2 pr-10 font-mono text-sm text-foreground placeholder:text-neutral-400 outline-none transition-colors focus:border-foreground focus:ring-1 focus:ring-foreground"
                 autoFocus
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted transition-colors hover:text-foreground"
               >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
               </button>
             </div>
-            {error && <p className="text-xs text-red-400 mt-1.5">{error}</p>}
+            {error && <p className="text-xs text-red-600">{error}</p>}
           </div>
 
-          {/* Action Buttons */}
-          <div className="flex items-center justify-between pt-2">
+          <div className="flex items-center justify-between pt-1">
             <a
               href="https://aistudio.google.com/app/apikey"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-xs text-indigo-400 hover:text-indigo-300 flex items-center gap-1 hover:underline"
+              className="inline-flex items-center gap-1 text-xs text-muted transition-colors hover:text-foreground"
             >
-              Get a Gemini API Key
-              <ExternalLink className="w-3 h-3" />
+              Get a Gemini key
+              <ExternalLink className="h-3 w-3" />
             </a>
 
             <div className="flex items-center gap-2">
@@ -123,18 +119,18 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ onClose }) => {
                 <button
                   type="button"
                   onClick={handleClear}
-                  className="px-3 py-2 text-xs font-medium text-red-400 hover:bg-red-500/10 border border-red-500/20 rounded-xl transition-colors"
+                  className="rounded-md border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 transition-colors hover:bg-red-50 active:scale-[0.98]"
                 >
-                  Clear Key
+                  Clear
                 </button>
               )}
               <button
                 id="save-api-key-button"
                 type="submit"
-                className="px-4 py-2 text-xs font-semibold text-white bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 rounded-xl shadow-lg shadow-indigo-500/25 transition-all flex items-center gap-1.5"
+                className="inline-flex items-center gap-1.5 rounded-md bg-foreground px-3.5 py-1.5 text-xs font-medium text-accent-fg transition-opacity hover:opacity-90 active:scale-[0.98]"
               >
-                <Check className="w-4 h-4" />
-                Save Key
+                <Check className="h-3.5 w-3.5" strokeWidth={2} />
+                Save
               </button>
             </div>
           </div>

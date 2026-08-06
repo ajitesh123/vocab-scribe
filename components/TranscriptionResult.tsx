@@ -10,6 +10,15 @@ interface TranscriptionCardProps {
   onRetry: (item: TranscriptionItem) => void;
 }
 
+const statusLabel: Record<UploadStatus, string> = {
+  [UploadStatus.IDLE]: 'Idle',
+  [UploadStatus.QUEUED]: 'Queued',
+  [UploadStatus.UPLOADING]: 'Uploading',
+  [UploadStatus.PROCESSING]: 'Transcribing',
+  [UploadStatus.COMPLETED]: 'Done',
+  [UploadStatus.ERROR]: 'Error',
+};
+
 const TranscriptionCard: React.FC<TranscriptionCardProps> = ({ item, onRemove, onRetry }) => {
   const [copied, setCopied] = useState(false);
 
@@ -24,117 +33,133 @@ const TranscriptionCard: React.FC<TranscriptionCardProps> = ({ item, onRemove, o
     }
   };
 
-  const getStatusColor = () => {
+  const statusTone = () => {
     switch (item.status) {
-      case UploadStatus.COMPLETED: return 'bg-indigo-500';
-      case UploadStatus.ERROR: return 'bg-red-500';
-      case UploadStatus.PROCESSING: return 'bg-amber-500';
-      case UploadStatus.UPLOADING: return 'bg-blue-500';
-      case UploadStatus.QUEUED: return 'bg-slate-500';
-      default: return 'bg-slate-500';
+      case UploadStatus.COMPLETED:
+        return 'bg-emerald-500';
+      case UploadStatus.ERROR:
+        return 'bg-red-500';
+      case UploadStatus.PROCESSING:
+        return 'bg-amber-500';
+      case UploadStatus.UPLOADING:
+        return 'bg-sky-500';
+      case UploadStatus.QUEUED:
+      default:
+        return 'bg-neutral-400';
     }
   };
 
+  const isBusy =
+    item.status === UploadStatus.PROCESSING || item.status === UploadStatus.UPLOADING;
+
   return (
-    <div className="w-full max-w-4xl mx-auto mb-6 animate-fade-in-up">
-      <div className="bg-slate-800 rounded-xl border border-slate-700 shadow-lg overflow-hidden">
-        {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-700 bg-slate-900/30 flex justify-between items-center gap-4">
-          <div className="flex items-center min-w-0">
-            <span className={`w-2.5 h-2.5 rounded-full mr-3 ${getStatusColor()} ${item.status === UploadStatus.PROCESSING || item.status === UploadStatus.UPLOADING ? 'animate-pulse' : ''}`}></span>
-            <h3 className="text-sm md:text-base font-medium text-slate-200 truncate max-w-[200px] md:max-w-md" title={item.file.name}>
-              {item.file.name}
-            </h3>
-            <span className="ml-3 text-xs text-slate-500">
-              ({(item.file.size / (1024 * 1024)).toFixed(1)} MB)
-            </span>
+    <div className="animate-fade-in-up w-full">
+      <div className="overflow-hidden rounded-lg border border-border bg-surface">
+        <div className="flex items-center justify-between gap-4 border-b border-border px-4 py-3">
+          <div className="flex min-w-0 items-center">
+            <span
+              className={`mr-2.5 h-1.5 w-1.5 flex-shrink-0 rounded-full ${statusTone()} ${
+                isBusy ? 'animate-pulse' : ''
+              }`}
+              aria-hidden
+            />
+            <div className="min-w-0">
+              <h3
+                className="truncate text-sm font-medium text-foreground"
+                title={item.file.name}
+              >
+                {item.file.name}
+              </h3>
+              <p className="mt-0.5 text-xs text-muted">
+                {statusLabel[item.status]}
+                <span className="mx-1.5 text-border-strong">/</span>
+                {(item.file.size / (1024 * 1024)).toFixed(1)} MB
+              </p>
+            </div>
           </div>
-          
-          <div className="flex items-center space-x-2 flex-shrink-0">
+
+          <div className="flex flex-shrink-0 items-center gap-1">
             {item.status === UploadStatus.COMPLETED && (
               <button
                 onClick={handleCopy}
-                className={`p-2 rounded-lg transition-all duration-200 flex items-center
-                  ${copied 
-                    ? 'text-green-400 bg-green-500/10' 
-                    : 'text-slate-400 hover:text-white hover:bg-slate-700'
-                  }`}
-                title="Copy Text"
+                className={`flex h-8 w-8 items-center justify-center rounded-md transition-colors active:scale-[0.98] ${
+                  copied
+                    ? 'bg-emerald-50 text-emerald-700'
+                    : 'text-muted hover:bg-surface-hover hover:text-foreground'
+                }`}
+                title="Copy text"
               >
-                {copied ? <CheckIcon className="w-5 h-5" /> : <CopyIcon className="w-5 h-5" />}
+                {copied ? <CheckIcon className="h-3.5 w-3.5" /> : <CopyIcon className="h-3.5 w-3.5" />}
               </button>
             )}
-            
+
             <button
               onClick={() => onRemove(item.id)}
-              className="p-2 rounded-lg text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition-colors"
+              className="flex h-8 w-8 items-center justify-center rounded-md text-muted transition-colors hover:bg-red-50 hover:text-red-600 active:scale-[0.98]"
               title="Remove"
             >
-              <TrashIcon className="w-5 h-5" />
+              <TrashIcon className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
 
-        {/* Content Body */}
-        <div className="p-0">
-          {/* QUEUED STATE */}
+        <div>
           {item.status === UploadStatus.QUEUED && (
-            <div className="p-8 flex flex-col items-center justify-center text-center">
-              <ClockIcon className="w-8 h-8 text-slate-500 mb-3 animate-pulse" />
-              <p className="text-slate-300 font-medium">Queued for transcription</p>
-              <p className="text-slate-500 text-sm mt-1">Waiting for an available queue slot...</p>
+            <div className="flex flex-col items-center justify-center px-6 py-10 text-center">
+              <ClockIcon className="mb-2.5 h-5 w-5 text-muted" />
+              <p className="text-sm font-medium text-foreground">Queued for transcription</p>
+              <p className="mt-1 text-sm text-muted">Waiting for an available slot</p>
             </div>
           )}
 
-          {/* UPLOADING STATE (Large files) */}
           {item.status === UploadStatus.UPLOADING && (
-            <div className="p-8 flex flex-col items-center justify-center text-center">
-              <UploadCloudIcon className="w-8 h-8 text-blue-400 mb-3 animate-bounce" />
-              <p className="text-slate-300 font-medium">Uploading large media to Gemini API...</p>
-              <div className="w-64 bg-slate-700 h-2 rounded-full mt-4 overflow-hidden">
-                <div 
-                  className="bg-gradient-to-r from-blue-500 to-indigo-500 h-full transition-all duration-300"
+            <div className="flex flex-col items-center justify-center px-6 py-10 text-center">
+              <UploadCloudIcon className="mb-2.5 h-5 w-5 text-muted" />
+              <p className="text-sm font-medium text-foreground">Uploading to Gemini</p>
+              <div className="mt-4 h-1 w-48 overflow-hidden rounded-full bg-neutral-100">
+                <div
+                  className="h-full bg-foreground transition-all duration-300"
                   style={{ width: `${item.uploadProgress || 10}%` }}
                 />
               </div>
-              <p className="text-slate-500 text-xs mt-2">{item.uploadProgress ? `${item.uploadProgress}% uploaded` : 'Processing upload...'}</p>
+              <p className="mt-2 text-xs text-muted">
+                {item.uploadProgress ? `${item.uploadProgress}%` : 'Starting upload'}
+              </p>
             </div>
           )}
 
-          {/* PROCESSING (no text yet) */}
           {item.status === UploadStatus.PROCESSING && !item.transcription && (
-            <div className="p-8 flex flex-col items-center justify-center text-center">
-              <LoadingSpinner className="w-8 h-8 text-indigo-500 mb-3" />
-              <p className="text-slate-300 font-medium">Transcribing...</p>
-              <p className="text-slate-500 text-sm mt-1">Streaming live response from Gemini.</p>
+            <div className="flex flex-col items-center justify-center px-6 py-10 text-center">
+              <LoadingSpinner className="mb-2.5 h-5 w-5 animate-spin text-foreground" />
+              <p className="text-sm font-medium text-foreground">Transcribing</p>
+              <p className="mt-1 text-sm text-muted">Streaming response from Gemini</p>
             </div>
           )}
 
-          {/* PROCESSING (with text streaming) */}
           {item.status === UploadStatus.PROCESSING && item.transcription && (
-            <div className="p-6 max-h-[500px] overflow-y-auto scrollbar-thin text-slate-300 leading-relaxed whitespace-pre-wrap font-mono text-sm relative">
+            <div className="scrollbar-thin relative max-h-[500px] overflow-y-auto px-4 py-4 font-mono text-sm leading-relaxed whitespace-pre-wrap text-neutral-700">
               {item.transcription}
-              <span className="inline-block ml-2 w-2 h-4 bg-indigo-400 animate-pulse"></span>
+              <span className="ml-1 inline-block h-3.5 w-1.5 animate-pulse bg-foreground align-middle" />
             </div>
           )}
 
-          {/* ERROR STATE */}
           {item.status === UploadStatus.ERROR && (
-            <div className="p-6 bg-red-500/5">
-              <p className="text-red-400 text-sm mb-3">{item.errorMessage || 'An unexpected error occurred.'}</p>
-              <button 
+            <div className="px-4 py-5">
+              <p className="mb-3 text-sm text-red-700">
+                {item.errorMessage || 'An unexpected error occurred.'}
+              </p>
+              <button
                 onClick={() => onRetry(item)}
-                className="flex items-center text-xs font-semibold text-slate-300 hover:text-white bg-slate-700 hover:bg-slate-600 px-3 py-2 rounded-md transition-colors"
+                className="inline-flex items-center rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-surface-hover active:scale-[0.98]"
               >
-                <RefreshIcon className="w-3 h-3 mr-2" />
+                <RefreshIcon className="mr-1.5 h-3 w-3" />
                 Retry
               </button>
             </div>
           )}
 
-          {/* COMPLETED STATE */}
           {item.status === UploadStatus.COMPLETED && (
-            <div className="p-6 max-h-[500px] overflow-y-auto scrollbar-thin text-slate-300 leading-relaxed whitespace-pre-wrap font-mono text-sm">
+            <div className="scrollbar-thin max-h-[500px] overflow-y-auto px-4 py-4 font-mono text-sm leading-relaxed whitespace-pre-wrap text-neutral-700">
               {item.transcription}
             </div>
           )}

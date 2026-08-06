@@ -10,8 +10,6 @@ import { transcribeMedia } from '@/lib/geminiService';
 import { TaskQueue } from '@/lib/taskQueue';
 import { FileAudio as FileAudioIcon, Key as KeyIcon } from 'lucide-react';
 
-const LARGE_FILE_THRESHOLD = 20 * 1024 * 1024; // 20MB
-
 export default function Home() {
   const [items, setItems] = useState<TranscriptionItem[]>([]);
   const [showKeyModal, setShowKeyModal] = useState(false);
@@ -36,12 +34,10 @@ export default function Home() {
   }, []);
 
   const processItem = async (item: TranscriptionItem) => {
-    // Transition from QUEUED to PROCESSING (or UPLOADING for large)
-    const isLargeFile = item.file.size > LARGE_FILE_THRESHOLD;
-
+    // All files upload directly to Gemini first (avoids Vercel payload limits)
     setItems(prev =>
       prev.map(i => i.id === item.id
-        ? { ...i, status: isLargeFile ? UploadStatus.UPLOADING : UploadStatus.PROCESSING }
+        ? { ...i, status: UploadStatus.UPLOADING, uploadProgress: 0 }
         : i
       )
     );
@@ -49,10 +45,8 @@ export default function Home() {
     try {
       const text = await transcribeMedia({
         file: item.file,
-        base64Data: item.base64,
         mimeType: item.mimeType,
         apiKey: apiKey!,
-        isLargeFile,
         onChunk: (chunkText: string) => {
           setItems(prev =>
             prev.map(i => i.id === item.id
@@ -64,7 +58,11 @@ export default function Home() {
         onUploadProgress: (progress: number) => {
           setItems(prev =>
             prev.map(i => i.id === item.id
-              ? { ...i, status: UploadStatus.UPLOADING, uploadProgress: progress }
+              ? {
+                  ...i,
+                  status: progress >= 100 ? UploadStatus.PROCESSING : UploadStatus.UPLOADING,
+                  uploadProgress: progress,
+                }
               : i
             )
           );
@@ -130,75 +128,68 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0f172a] text-slate-200 selection:bg-indigo-500/30">
+    <div className="min-h-dvh flex flex-col bg-background text-foreground selection:bg-neutral-200">
 
-      {/* API Key Modal */}
       {showKeyModal && (
         <ApiKeyModal onClose={() => setShowKeyModal(false)} />
       )}
 
-      {/* Navbar */}
-      <nav className="border-b border-slate-800 bg-[#0f172a]/80 backdrop-blur-md sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            <div className="flex items-center gap-3">
-              <div className="bg-indigo-500 p-2 rounded-lg">
-                <FileAudioIcon className="w-6 h-6 text-white" />
-              </div>
-              <span className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-indigo-400 to-cyan-400">
-                Vocal Scribe
-              </span>
+      <nav className="sticky top-0 z-40 h-14 border-b border-border bg-background/80 backdrop-blur-md">
+        <div className="mx-auto flex h-full max-w-3xl items-center justify-between px-4 sm:px-6">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface">
+              <FileAudioIcon className="h-3.5 w-3.5 text-foreground" strokeWidth={1.75} />
             </div>
-            <div className="flex items-center gap-3">
-              <div className="text-xs font-medium px-3 py-1 rounded-full bg-slate-800 border border-slate-700 text-slate-400 hidden sm:block">
-                Powered by Gemini
-              </div>
-              <button
-                id="api-key-button"
-                onClick={() => setShowKeyModal(true)}
-                className={`p-2 rounded-lg transition-all duration-200 ${
-                  hasApiKey
-                    ? 'text-emerald-400 hover:bg-emerald-500/10'
-                    : 'text-amber-400 hover:bg-amber-500/10 animate-pulse'
-                }`}
-                title={hasApiKey ? 'Manage API Key' : 'Set API Key'}
-              >
-                <KeyIcon className="w-5 h-5" />
-              </button>
-            </div>
+            <span className="text-sm font-semibold tracking-tight text-foreground">
+              Vocal Scribe
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="hidden text-xs text-muted sm:inline">
+              Gemini
+            </span>
+            <button
+              id="api-key-button"
+              onClick={() => setShowKeyModal(true)}
+              className={`flex h-8 w-8 items-center justify-center rounded-md border border-border bg-surface transition-colors active:scale-[0.98] ${
+                hasApiKey
+                  ? 'text-foreground hover:bg-surface-hover'
+                  : 'text-amber-700 hover:bg-amber-50'
+              }`}
+              title={hasApiKey ? 'Manage API Key' : 'Set API Key'}
+            >
+              <KeyIcon className="h-3.5 w-3.5" strokeWidth={1.75} />
+            </button>
           </div>
         </div>
       </nav>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col items-center">
-
-        {/* Hero Header */}
-        <div className="text-center mb-10 max-w-3xl">
-          <h1 className="text-3xl md:text-5xl font-bold text-white mb-4 tracking-tight">
-            Batch Audio Transcription
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-12 sm:px-6 sm:py-16">
+        <header className="mb-10 max-w-xl">
+          <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+            Batch audio transcription
           </h1>
-          <p className="text-lg text-slate-400 leading-relaxed">
-            Upload multiple audio or video files at once. We&apos;ll transcribe them in parallel using Gemini AI.
+          <p className="mt-3 max-w-[48ch] text-base leading-relaxed text-muted">
+            Drop audio or video files. We transcribe them in parallel with Gemini.
           </p>
-        </div>
+        </header>
 
-        {/* Upload Area */}
         <FileUpload onFilesSelected={handleFilesSelected} disabled={!hasApiKey} />
 
-        {/* Results List */}
-        <div className="w-full max-w-4xl space-y-6">
+        <div className="w-full space-y-3">
           {items.length > 0 && (
-            <div className="flex items-center justify-between mb-4 px-2">
-              <h2 className="text-slate-400 text-sm font-medium uppercase tracking-wider">
-                Results ({items.length})
+            <div className="mb-2 flex items-center justify-between">
+              <h2 className="text-sm font-medium text-foreground">
+                Results
+                <span className="ml-1.5 font-normal text-muted">{items.length}</span>
               </h2>
               {items.some(i => i.status === UploadStatus.COMPLETED) && (
                 <button
                   id="clear-all-button"
                   onClick={() => setItems([])}
-                  className="text-xs text-slate-500 hover:text-slate-300 transition-colors"
+                  className="text-xs text-muted transition-colors hover:text-foreground"
                 >
-                  Clear All
+                  Clear all
                 </button>
               )}
             </div>
@@ -213,12 +204,10 @@ export default function Home() {
             />
           ))}
         </div>
-
       </main>
 
-      {/* Footer */}
-      <footer className="mt-auto py-8 text-center text-slate-600 text-sm border-t border-slate-800/50">
-        <p>&copy; {new Date().getFullYear()} Vocal Scribe. Built with Next.js &amp; Gemini API.</p>
+      <footer className="border-t border-border py-6 text-center text-xs text-muted">
+        <p>&copy; {new Date().getFullYear()} Vocal Scribe</p>
       </footer>
     </div>
   );

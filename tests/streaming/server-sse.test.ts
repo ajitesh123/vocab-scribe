@@ -28,31 +28,31 @@ function createMockRequest(body: any, apiKey?: string): NextRequest {
 
 describe('/api/transcribe POST', () => {
   it('returns 401 when API key is missing', async () => {
-    const req = createMockRequest({ base64Data: 'abc', mimeType: 'audio/mp3' });
+    const req = createMockRequest({ fileUri: 'files/abc', mimeType: 'audio/mp3' });
     const res = await POST(req);
     expect(res.status).toBe(401);
   });
 
-  it('returns 400 when base64Data is missing', async () => {
+  it('returns 400 when fileUri is missing', async () => {
     const req = createMockRequest({ mimeType: 'audio/mp3' }, 'test-key');
     const res = await POST(req);
     expect(res.status).toBe(400);
   });
 
   it('returns 400 when mimeType is missing', async () => {
-    const req = createMockRequest({ base64Data: 'abc' }, 'test-key');
+    const req = createMockRequest({ fileUri: 'files/abc' }, 'test-key');
     const res = await POST(req);
     expect(res.status).toBe(400);
   });
 
   it('returns SSE content-type header on success', async () => {
-    const req = createMockRequest({ base64Data: 'abc', mimeType: 'audio/mp3' }, 'test-key');
+    const req = createMockRequest({ fileUri: 'files/abc', mimeType: 'audio/mp3' }, 'test-key');
     const res = await POST(req);
     expect(res.headers.get('Content-Type')).toBe('text/event-stream');
   });
 
   it('streams data in correct SSE format', async () => {
-    const req = createMockRequest({ base64Data: 'abc', mimeType: 'audio/mp3' }, 'test-key');
+    const req = createMockRequest({ fileUri: 'files/abc', mimeType: 'audio/mp3' }, 'test-key');
     const res = await POST(req);
     
     // Read the body
