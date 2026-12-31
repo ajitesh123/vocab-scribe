@@ -4,6 +4,8 @@ import { NextRequest } from 'next/server';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
+const TRANSCRIPTION_MODEL = 'gemini-3.8-flash';
+
 const TRANSCRIPTION_PROMPT =
   'Please provide a highly accurate, verbatim transcription of the audio in this file. If there are multiple speakers, label them as Speaker 1, Speaker 2, etc. Format the output with clear paragraph breaks. Do not add any preamble or postscript, just provide the transcript text.';
 
@@ -51,7 +53,7 @@ export async function POST(request: NextRequest) {
 
         try {
           const responseStream = await ai.models.generateContentStream({
-            model: 'gemini-3.6-flash',
+            model: TRANSCRIPTION_MODEL,
             contents: [
               {
                 role: 'user',
@@ -69,9 +71,10 @@ export async function POST(request: NextRequest) {
               },
             ],
             config: {
-              // Default is medium thinking, which buffers the whole answer until reasoning finishes
+              // Default is medium thinking, which buffers the whole answer until reasoning finishes.
+              // LOW is the lowest level Gemini 3.8 Flash accepts (MINIMAL returns an error).
               thinkingConfig: {
-                thinkingLevel: ThinkingLevel.MINIMAL,
+                thinkingLevel: ThinkingLevel.LOW,
               },
             },
           });

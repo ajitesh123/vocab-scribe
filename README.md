@@ -32,13 +32,13 @@ npm run build
 
 1. You paste one or more Gemini API keys (comma- or newline-separated).
 2. Files upload directly to the Gemini Files API (avoids proxy payload limits).
-3. The Next.js `/api/transcribe` route streams transcription via `gemini-3.6-flash`.
+3. The Next.js `/api/transcribe` route streams transcription via `gemini-3.8-flash`.
 4. A task queue fans out jobs; keys rotate round-robin so parallel runs share rate limits.
 
 ## Stack
 
 - Next.js 15 + React 19 + TypeScript
-- `@google/genai` + Gemini 3.6 Flash
+- `@google/genai` + Gemini 3.8 Flash
 - Tailwind CSS 4
 - Vitest
 

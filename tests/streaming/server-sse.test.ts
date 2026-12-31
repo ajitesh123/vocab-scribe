@@ -5,7 +5,7 @@ import { NextRequest } from 'next/server';
 vi.mock('@google/genai', () => {
   return {
     ThinkingLevel: {
-      MINIMAL: 'MINIMAL',
+      LOW: 'LOW',
     },
     GoogleGenAI: class {
       models = {
