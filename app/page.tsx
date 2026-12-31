@@ -8,7 +8,9 @@ import { useApiKey } from '@/components/ApiKeyProvider';
 import { FileData, TranscriptionItem, UploadStatus } from '@/types';
 import { transcribeMedia } from '@/lib/geminiService';
 import { TaskQueue } from '@/lib/taskQueue';
-import { FileAudio as FileAudioIcon, Key as KeyIcon } from 'lucide-react';
+import Link from 'next/link';
+import { Logo } from '@/components/Logo';
+import { Key as KeyIcon } from 'lucide-react';
 
 export default function Home() {
   const [items, setItems] = useState<TranscriptionItem[]>([]);
@@ -154,14 +156,18 @@ export default function Home() {
       <nav className="sticky top-0 z-40 h-14 border-b border-border bg-background/80 backdrop-blur-md">
         <div className="mx-auto flex h-full max-w-3xl items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface">
-              <FileAudioIcon className="h-3.5 w-3.5 text-foreground" strokeWidth={1.75} />
-            </div>
+            <Logo />
             <span className="text-sm font-semibold tracking-tight text-foreground">
               Vocal Scribe
             </span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
+            <Link
+              href="/why"
+              className="text-xs text-muted transition-colors hover:text-foreground"
+            >
+              Why Vocal Scribe
+            </Link>
             <span className="hidden text-xs text-muted sm:inline">
               {apiKeys.length > 1 ? `${apiKeys.length} keys` : 'Gemini'}
             </span>
@@ -193,6 +199,10 @@ export default function Home() {
           </h1>
           <p className="mt-3 max-w-[48ch] text-base leading-relaxed text-muted">
             Drop audio or video files. We transcribe them in parallel with Gemini.
+            Free, with your own keys.{' '}
+            <Link href="/why" className="text-foreground underline underline-offset-4 hover:opacity-70">
+              See why
+            </Link>
           </p>
         </header>
 
